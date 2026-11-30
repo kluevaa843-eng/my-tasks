@@ -1,4 +1,3 @@
-
 import { useState } from "react"
 import {
     ChevronLeft,
@@ -6,6 +5,17 @@ import {
     Clock,
     X
 } from "lucide-react"
+import {
+    WEEK_DAYS,
+    buildDeadline,
+    formatMonthTitle,
+    formatTimeValue,
+    getCalendarDays,
+    getDateKey,
+    getMonthStart,
+    parseDeadline,
+    shiftMonth
+} from "../../../utils/date"
 import "./AddTask.css"
 
 type MainDatePickerProps = {
@@ -14,98 +24,39 @@ type MainDatePickerProps = {
     onClose: () => void
 }
 
-const weekDays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"]
-
-function getDateKey(date: Date) {
-    const year = date.getFullYear()
-    const month = String(date.getMonth() + 1).padStart(2, "0")
-    const day = String(date.getDate()).padStart(2, "0")
-
-    return `${year}-${month}-${day}`
-}
-
 function MainDatePicker({
     deadline,
     onChange,
     onClose
 }: MainDatePickerProps) {
-    const initialDate = deadline ? new Date(deadline) : new Date()
+    const deadlineDate = parseDeadline(deadline)
+    const initialDate = deadlineDate ?? new Date()
 
-    const [selectedDate, setSelectedDate] = useState<Date | null>(
-        deadline ? initialDate : null
-    )
-
-    const [currentMonth, setCurrentMonth] = useState(
-        new Date(initialDate.getFullYear(), initialDate.getMonth(), 1)
-    )
-
+    const [selectedDate, setSelectedDate] = useState<Date | null>(deadlineDate)
+    const [currentMonth, setCurrentMonth] = useState(getMonthStart(initialDate))
     const [selectedTime, setSelectedTime] = useState(
-        deadline
-            ? `${String(initialDate.getHours()).padStart(2, "0")}:${String(initialDate.getMinutes()).padStart(2, "0")}`
-            : "12:00"
+        deadlineDate ? formatTimeValue(deadlineDate) : "12:00"
     )
 
     const today = new Date()
-
-    const firstDay = new Date(
-        currentMonth.getFullYear(),
-        currentMonth.getMonth(),
-        1
-    )
-
-    const lastDay = new Date(
-        currentMonth.getFullYear(),
-        currentMonth.getMonth() + 1,
-        0
-    )
-
-    const startOffset = (firstDay.getDay() + 6) % 7
-    const daysInMonth = lastDay.getDate()
-
-    const calendarDays: (number | null)[] = [
-        ...Array.from({ length: startOffset }, () => null),
-        ...Array.from({ length: daysInMonth }, (_, index) => index + 1)
-    ]
-
-    function changeMonth(direction: number) {
-        setCurrentMonth(
-            new Date(
-                currentMonth.getFullYear(),
-                currentMonth.getMonth() + direction,
-                1
-            )
-        )
-    }
+    const calendarDays = getCalendarDays(currentMonth)
 
     function selectToday() {
         const currentDate = new Date()
 
         setSelectedDate(currentDate)
-        setCurrentMonth(
-            new Date(currentDate.getFullYear(), currentDate.getMonth(), 1)
-        )
+        setCurrentMonth(getMonthStart(currentDate))
     }
 
     function handleConfirm() {
         if (!selectedDate) return
 
-        const [hours, minutes] = selectedTime.split(":").map(Number)
+        const result = buildDeadline(selectedDate, selectedTime)
 
-        const result = new Date(
-            selectedDate.getFullYear(),
-            selectedDate.getMonth(),
-            selectedDate.getDate(),
-            hours,
-            minutes
-        )
+        // Если время стёрли или оно некорректно — ничего не сохраняем
+        if (!result) return
 
-        const year = result.getFullYear()
-        const month = String(result.getMonth() + 1).padStart(2, "0")
-        const day = String(result.getDate()).padStart(2, "0")
-        const hour = String(result.getHours()).padStart(2, "0")
-        const minute = String(result.getMinutes()).padStart(2, "0")
-
-        onChange(`${year}-${month}-${day}T${hour}:${minute}`)
+        onChange(result)
         onClose()
     }
 
@@ -128,17 +79,14 @@ function MainDatePicker({
             </div>
 
             <div className="calendar-month">
-                <strong>
-                    {currentMonth.toLocaleDateString("ru-RU", {
-                        month: "long",
-                        year: "numeric"
-                    })}
-                </strong>
+                <strong>{formatMonthTitle(currentMonth)}</strong>
 
                 <div className="calendar-navigation">
                     <button
                         type="button"
-                        onClick={() => changeMonth(-1)}
+                        onClick={() =>
+                            setCurrentMonth(shiftMonth(currentMonth, -1))
+                        }
                         aria-label="Предыдущий месяц"
                     >
                         <ChevronLeft size={17} />
@@ -146,7 +94,9 @@ function MainDatePicker({
 
                     <button
                         type="button"
-                        onClick={() => changeMonth(1)}
+                        onClick={() =>
+                            setCurrentMonth(shiftMonth(currentMonth, 1))
+                        }
                         aria-label="Следующий месяц"
                     >
                         <ChevronRight size={17} />
@@ -157,7 +107,7 @@ function MainDatePicker({
             <div className="date-picker-body">
                 <div className="date-picker-calendar">
                     <div className="calendar-grid">
-                        {weekDays.map((day) => (
+                        {WEEK_DAYS.map((day) => (
                             <span className="calendar-weekday" key={day}>
                                 {day}
                             </span>
@@ -243,7 +193,7 @@ function MainDatePicker({
                 <button
                     type="button"
                     className="calendar-confirm"
-                    disabled={!selectedDate}
+                    disabled={!selectedDate || !selectedTime}
                     onClick={handleConfirm}
                 >
                     Готово

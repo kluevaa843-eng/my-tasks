@@ -13,3 +13,7 @@ export type Task = {
     isCompleted: boolean
     isImportant: boolean
 }
+
+export type SortOrder = "manual" | "oldest" | "newest"
+
+export type TaskUpdates = Pick<Task, "title" | "category" | "deadline">

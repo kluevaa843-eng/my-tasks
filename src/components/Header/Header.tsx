@@ -1,4 +1,3 @@
-
 import {
     Search,
     Sun,
@@ -10,24 +9,23 @@ import {
     X
 } from "lucide-react"
 import { useState } from "react"
-import type { Task } from "../../types/Task"
+import type { SortOrder, Task } from "../../types/Task"
+import { useTaskStore } from "../../store/useTaskStore"
+import { useUIStore } from "../../store/useUIStore"
 import "./Header.css"
 
-export type SortOrder = "manual" | "oldest" | "newest"
+function Header() {
+    const tasks = useTaskStore((state) => state.tasks)
 
-type HeaderProps = {
-    tasks: Task[]
-    isDarkTheme: boolean
-    toggleTheme: () => void
-    toggleSidebar: () => void
-    sortOrder: SortOrder
-    onSortChange: (order: SortOrder) => void
-    searchQuery: string
-    onSearchChange: (value: string) => void
-    onSelectTask: (task: Task) => void
-}
+    const isDarkTheme = useUIStore((state) => state.isDarkTheme)
+    const toggleTheme = useUIStore((state) => state.toggleTheme)
+    const toggleSidebar = useUIStore((state) => state.toggleSidebar)
+    const sortOrder = useUIStore((state) => state.sortOrder)
+    const setSortOrder = useUIStore((state) => state.setSortOrder)
+    const searchQuery = useUIStore((state) => state.searchQuery)
+    const setSearchQuery = useUIStore((state) => state.setSearchQuery)
+    const selectTask = useUIStore((state) => state.selectTask)
 
-function Header(props: HeaderProps) {
     const [isSortOpen, setIsSortOpen] = useState(false)
     const [isSearchOpen, setIsSearchOpen] = useState(false)
 
@@ -37,26 +35,26 @@ function Header(props: HeaderProps) {
         newest: "Сначала новые"
     }
 
-    const searchResults = props.tasks
+    const searchResults = tasks
         .filter((task) =>
             task.title
                 .toLowerCase()
-                .includes(props.searchQuery.trim().toLowerCase())
+                .includes(searchQuery.trim().toLowerCase())
         )
         .slice(0, 7)
 
     function handleSortChange(order: SortOrder) {
-        props.onSortChange(order)
+        setSortOrder(order)
         setIsSortOpen(false)
     }
 
     function handleSelectTask(task: Task) {
-        props.onSelectTask(task)
+        selectTask(task)
         setIsSearchOpen(false)
     }
 
     function clearSearch() {
-        props.onSearchChange("")
+        setSearchQuery("")
         setIsSearchOpen(false)
     }
 
@@ -66,7 +64,7 @@ function Header(props: HeaderProps) {
                 type="button"
                 className="mobile-menu-btn"
                 aria-label="Открыть меню"
-                onClick={props.toggleSidebar}
+                onClick={toggleSidebar}
             >
                 <Menu size={22} />
             </button>
@@ -78,16 +76,16 @@ function Header(props: HeaderProps) {
                     <input
                         type="text"
                         placeholder="Поиск задач..."
-                        value={props.searchQuery}
+                        value={searchQuery}
                         onChange={(event) => {
-                            props.onSearchChange(event.target.value)
+                            setSearchQuery(event.target.value)
                             setIsSearchOpen(true)
                         }}
                         onFocus={() => setIsSearchOpen(true)}
                         onBlur={() => setIsSearchOpen(false)}
                     />
 
-                    {props.searchQuery && (
+                    {searchQuery && (
                         <button
                             type="button"
                             className="search-clear-btn"
@@ -100,7 +98,7 @@ function Header(props: HeaderProps) {
                     )}
                 </div>
 
-                {isSearchOpen && props.searchQuery.trim() && (
+                {isSearchOpen && searchQuery.trim() && (
                     <div className="search-results">
                         <p className="search-results-heading">
                             Результаты поиска
@@ -157,7 +155,7 @@ function Header(props: HeaderProps) {
                         onClick={() => setIsSortOpen((current) => !current)}
                     >
                         <ArrowDownWideNarrow size={18} />
-                        <span>{sortLabels[props.sortOrder]}</span>
+                        <span>{sortLabels[sortOrder]}</span>
                         <ChevronDown size={16} />
                     </button>
 
@@ -170,7 +168,7 @@ function Header(props: HeaderProps) {
                                 onClick={() => handleSortChange("manual")}
                             >
                                 <span>Без сортировки</span>
-                                {props.sortOrder === "manual" && (
+                                {sortOrder === "manual" && (
                                     <Check size={16} />
                                 )}
                             </button>
@@ -180,7 +178,7 @@ function Header(props: HeaderProps) {
                                 onClick={() => handleSortChange("oldest")}
                             >
                                 <span>Сначала старые</span>
-                                {props.sortOrder === "oldest" && (
+                                {sortOrder === "oldest" && (
                                     <Check size={16} />
                                 )}
                             </button>
@@ -190,7 +188,7 @@ function Header(props: HeaderProps) {
                                 onClick={() => handleSortChange("newest")}
                             >
                                 <span>Сначала новые</span>
-                                {props.sortOrder === "newest" && (
+                                {sortOrder === "newest" && (
                                     <Check size={16} />
                                 )}
                             </button>
@@ -202,9 +200,9 @@ function Header(props: HeaderProps) {
                     type="button"
                     className="theme-btn"
                     aria-label="Переключить тему"
-                    onClick={props.toggleTheme}
+                    onClick={toggleTheme}
                 >
-                    {props.isDarkTheme ? <Moon size={20} /> : <Sun size={20} />}
+                    {isDarkTheme ? <Moon size={20} /> : <Sun size={20} />}
                 </button>
             </div>
         </header>

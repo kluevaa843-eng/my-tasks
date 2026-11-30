@@ -2,16 +2,9 @@
 import CategoryItem from "./CategoryItem"
 import { Plus, X } from "lucide-react"
 import { useState } from "react"
-import type { Category, Task } from "../../types/Task"
-
-type CategoriesProps = {
-    tasks: Task[]
-    categories: Category[]
-    activeCategoryId: number | null
-    onAddCategory: (category: Category) => void
-    onDeleteCategory: (id: number) => void
-    onSelectCategory: (id: number) => void
-}
+import type { Category } from "../../types/Task"
+import { useTaskStore } from "../../store/useTaskStore"
+import { useUIStore } from "../../store/useUIStore"
 
 function hslToHex(h: number, s: number, l: number) {
     s /= 100
@@ -27,14 +20,15 @@ function hslToHex(h: number, s: number, l: number) {
     return `#${f(0)}${f(8)}${f(4)}`
 }
 
-function Categories({
-    tasks,
-    categories,
-    activeCategoryId,
-    onAddCategory,
-    onDeleteCategory,
-    onSelectCategory
-}: CategoriesProps) {
+function Categories() {
+    const tasks = useTaskStore((state) => state.tasks)
+    const categories = useTaskStore((state) => state.categories)
+    const onAddCategory = useTaskStore((state) => state.addCategory)
+    const onDeleteCategory = useTaskStore((state) => state.deleteCategory)
+
+    const activeCategoryId = useUIStore((state) => state.activeCategoryId)
+    const onSelectCategory = useUIStore((state) => state.selectCategory)
+
     const [isFormOpen, setIsFormOpen] = useState(false)
     const [categoryName, setCategoryName] = useState("")
     const [categoryColor, setCategoryColor] = useState("#f1aab6")
