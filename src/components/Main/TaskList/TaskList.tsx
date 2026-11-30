@@ -1,6 +1,5 @@
-
 import { useEffect, useState } from "react"
-import type { Category, Task } from "../../../types/Task"
+import type { Task } from "../../../types/Task"
 import {
     Check,
     Star,
@@ -14,52 +13,52 @@ import {
     ChevronDown
 } from "lucide-react"
 import MainDatePicker from "../AddTask/MainDatePicker"
+import { useTaskStore } from "../../../store/useTaskStore"
+import { useUIStore } from "../../../store/useUIStore"
+import {
+    formatCreatedAt,
+    formatDeadline,
+    isDeadlineOverdue,
+    isDeadlineToday
+} from "../../../utils/date"
 import "./TaskList.css"
-
-type TaskUpdates = {
-    title: string
-    category: Category | null
-    deadline: string
-}
 
 type TaskListProps = {
     tasks: Task[]
-    allTasks: Task[]
     canReorder: boolean
-    onToggleComplete: (id: string) => void
-    onToggleImportant: (id: string) => void
-    onDeleteTask: (id: string) => void
-    onMoveTask: (id: string, direction: "up" | "down") => void
-    onEditTask: (id: string, updates: TaskUpdates) => void
-    selectedTaskId: string | null
 }
 
-function TaskList({
-    tasks,
-    allTasks,
-    canReorder,
-    selectedTaskId,
-    onToggleComplete,
-    onToggleImportant,
-    onDeleteTask,
-    onMoveTask,
-    onEditTask
-}: TaskListProps) {
+function TaskList({ tasks, canReorder }: TaskListProps) {
+    const allTasks = useTaskStore((state) => state.tasks)
+    const categories = useTaskStore((state) => state.categories)
+    const onToggleComplete = useTaskStore((state) => state.toggleComplete)
+    const onToggleImportant = useTaskStore((state) => state.toggleImportant)
+    const onDeleteTask = useTaskStore((state) => state.deleteTask)
+    const onMoveTask = useTaskStore((state) => state.moveTask)
+    const onEditTask = useTaskStore((state) => state.editTask)
+
+    const selectedTaskId = useUIStore((state) => state.selectedTaskId)
+
     const [isMenuOpen, setIsMenuOpen] = useState<string | null>(null)
     const [deleteTaskId, setDeleteTaskId] = useState<string | null>(null)
-    const [currentTime, setCurrentTime] = useState(Date.now())
     const [editingTask, setEditingTask] = useState<Task | null>(null)
-    const [categories, setCategories] = useState<Category[]>([])
     const [editTitle, setEditTitle] = useState("")
     const [editCategoryId, setEditCategoryId] = useState("")
     const [editDeadline, setEditDeadline] = useState("")
     const [isEditDatePickerOpen, setIsEditDatePickerOpen] = useState(false)
+
+    // Раз в 30 секунд перерисовываем список, чтобы обновлялись
+    // подписи "Создано N мин. назад"
+    const [, setTick] = useState(0)
+
     useEffect(() => {
         const timer = window.setInterval(() => {
-            setCurrentTime(Date.now())
+            setTick((tick) => tick + 1)
         }, 30000)
+
         return () => window.clearInterval(timer)
     }, [])
+
     useEffect(() => {
         if (!selectedTaskId) return
 
@@ -70,75 +69,8 @@ function TaskList({
         selectedElement?.scrollIntoView({
             behavior: "smooth",
             block: "center"
-    })
-}, [selectedTaskId, tasks])
-    useEffect(() => {
-        function loadCategories() {
-            try {
-                const savedCategories = localStorage.getItem("categories")
-                setCategories(savedCategories ? JSON.parse(savedCategories) : [])
-            } catch {
-                setCategories([])
-            }
-        }
-
-        loadCategories()
-
-        window.addEventListener("categories-updated", loadCategories)
-
-        return () => {
-            window.removeEventListener("categories-updated", loadCategories)
-        }
-    }, [])
-
-    function formatDeadline(deadline: string) {
-        if (!deadline) return ""
-
-        const date = new Date(deadline)
-
-        return date.toLocaleString("ru-RU", {
-            day: "numeric",
-            month: "short",
-            hour: "2-digit",
-            minute: "2-digit"
         })
-    }
-    function isDeadlineToday(deadline: string) {
-        if (!deadline) return false
-        const deadlineDate = new Date(deadline)
-        if (Number.isNaN(deadlineDate.getTime())) {
-            return false
-        }
-        const today = new Date()
-        return (
-            deadlineDate.getDate() === today.getDate() &&
-            deadlineDate.getMonth() === today.getMonth() &&
-            deadlineDate.getFullYear() === today.getFullYear()
-        )
-    }
-    function isDeadlineOverdue(deadline: string) {
-        if (!deadline) return false
-        const deadlineDate = new Date(deadline)
-        return (
-            !Number.isNaN(deadlineDate.getTime()) &&
-            deadlineDate.getTime() < currentTime
-        )
-    }
-
-    function formatCreatedAt(createdAt: number) {
-        const minutes = Math.floor((Date.now() - createdAt) / 60000)
-
-        if (minutes < 1) return "Создано только что"
-        if (minutes < 60) return `Создано ${minutes} мин. назад`
-
-        const hours = Math.floor(minutes / 60)
-
-        if (hours < 24) return `Создано ${hours} ч. назад`
-
-        const days = Math.floor(hours / 24)
-
-        return `Создано ${days} дн. назад`
-    }
+    }, [selectedTaskId, tasks])
 
     function openEditTask(task: Task) {
         setEditingTask(task)

@@ -9,40 +9,21 @@ import {
     Check
 } from "lucide-react"
 import MainDatePicker from "./MainDatePicker"
+import { useTaskStore } from "../../../store/useTaskStore"
+import { formatDeadline } from "../../../utils/date"
 import "./AddTask.css"
 
-type AddTaskProps = {
-    onAddTask: (task: Task) => void
-}
+function AddTask() {
+    const categories = useTaskStore((state) => state.categories)
+    const onAddTask = useTaskStore((state) => state.addTask)
 
-function AddTask({ onAddTask }: AddTaskProps) {
     const [title, setTitle] = useState("")
-    const [categories, setCategories] = useState<Category[]>([])
     const [selectedCategory, setSelectedCategory] = useState<Category | null>(null)
     const [isCategoryOpen, setIsCategoryOpen] = useState(false)
     const [isDatePickerOpen, setIsDatePickerOpen] = useState(false)
     const [deadline, setDeadline] = useState("")
 
     const datePickerRef = useRef<HTMLDivElement>(null)
-
-    useEffect(() => {
-        function loadCategories() {
-            try {
-                const savedCategories = localStorage.getItem("categories")
-                setCategories(savedCategories ? JSON.parse(savedCategories) : [])
-            } catch {
-                setCategories([])
-            }
-        }
-
-        loadCategories()
-
-        window.addEventListener("categories-updated", loadCategories)
-
-        return () => {
-            window.removeEventListener("categories-updated", loadCategories)
-        }
-    }, [])
 
     useEffect(() => {
         function handleClickOutside(event: MouseEvent) {
@@ -65,17 +46,6 @@ function AddTask({ onAddTask }: AddTaskProps) {
     function handleCategorySelect(category: Category | null) {
         setSelectedCategory(category)
         setIsCategoryOpen(false)
-    }
-
-    function formatDeadline(date: string) {
-        if (!date) return "Срок"
-
-        return new Date(date).toLocaleString("ru-RU", {
-            day: "numeric",
-            month: "short",
-            hour: "2-digit",
-            minute: "2-digit"
-        })
     }
 
     function handleAddTask() {
@@ -194,7 +164,7 @@ function AddTask({ onAddTask }: AddTaskProps) {
                         }}
                     >
                         <CalendarDays size={15} />
-                        <span>{formatDeadline(deadline)}</span>
+                        <span>{formatDeadline(deadline) || "Срок"}</span>
                         <ChevronDown size={13} />
                     </button>
 
